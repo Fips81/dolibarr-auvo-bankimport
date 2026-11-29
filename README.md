@@ -1,5 +1,7 @@
 # AuVo Bankimport
 
+[![Neueste Version](https://img.shields.io/github/v/release/Fips81/dolibarr-auvo-bankimport?label=version&sort=semver)](https://github.com/Fips81/dolibarr-auvo-bankimport/releases/latest)
+
 **Kontoauszüge in Dolibarr einlesen, auch von einem gemischt genutzten Konto.**
 Das Modul liest Kontoauszüge im Format CAMT.052 oder CAMT.053, erkennt die
 geschäftlichen Buchungen, gleicht sie mit Rechnungen und vorhandenen
