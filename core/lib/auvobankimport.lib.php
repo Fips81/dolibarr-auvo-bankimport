@@ -18,7 +18,10 @@ require_once __DIR__.'/auvobankimport_camt.php';
 
 const AUVOBANKIMPORT_STATUS_OPEN = 0;
 const AUVOBANKIMPORT_STATUS_DONE = 1;
+/** Private by classification: checked again when the booking comes in a later file. */
 const AUVOBANKIMPORT_STATUS_PRIVATE = 2;
+/** Private by the user's decision: stays private. */
+const AUVOBANKIMPORT_STATUS_PRIVATE_MANUAL = 3;
 
 /**
  * Dolibarr bank account whose IBAN is the statement's account.
@@ -247,6 +250,28 @@ function auvobankimport_classify($db, $accountId, array $entry, array $ctx)
 		$result['reasons'][] = 'rule_business';
 	}
 	return $result;
+}
+
+/**
+ * The booking of a stored row, in the shape auvobankimport_parse_camt() returns.
+ *
+ * @param object $line Row of llx_auvobankimport_line
+ * @return array<string,mixed>
+ */
+function auvobankimport_line_entry($line)
+{
+	return array(
+		'booking_date' => (string) $line->booking_date,
+		'value_date' => (string) $line->value_date,
+		'amount' => (float) $line->amount,
+		'currency' => (string) $line->currency,
+		'counterparty_name' => (string) $line->counterparty_name,
+		'counterparty_iban' => (string) $line->counterparty_iban,
+		'remittance' => (string) $line->remittance,
+		'info' => (string) $line->info,
+		'end_to_end' => (string) $line->end_to_end,
+		'mandate_id' => (string) $line->mandate_id,
+	);
 }
 
 /**
@@ -635,7 +660,7 @@ function auvobankimport_various_payment($db, $user, $line, $label, $accountancyC
 function auvobankimport_make_private($db, $lineId)
 {
 	$cols = array('booking_date', 'value_date', 'amount', 'currency', 'counterparty_name', 'counterparty_iban', 'remittance', 'info', 'end_to_end', 'mandate_id', 'suggestion');
-	$set = array('status = '.AUVOBANKIMPORT_STATUS_PRIVATE);
+	$set = array('status = '.AUVOBANKIMPORT_STATUS_PRIVATE_MANUAL);
 	foreach ($cols as $col) $set[] = $col.' = NULL';
 	$sql = "UPDATE ".MAIN_DB_PREFIX."auvobankimport_line SET ".implode(', ', $set)." WHERE rowid = ".((int) $lineId)." AND status = ".AUVOBANKIMPORT_STATUS_OPEN;
 	$resql = $db->query($sql);

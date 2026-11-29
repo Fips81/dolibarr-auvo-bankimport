@@ -132,6 +132,10 @@ if (!$lines) {
 	print '<div class="opacitymedium">'.$langs->trans($mode === 'done' ? 'AuvoBankimportNoneDone' : 'AuvoBankimportNoneOpen').'</div>';
 }
 
+// Proposals are worked out again on every view: invoices entered or accounts
+// remembered since the import count right away.
+$ctx = $mode === 'open' && $lines ? auvobankimport_context($db) : null;
+
 $reasonLabels = array('bankline' => 'AuvoBankimportReasonBankline', 'invoice_ref' => 'AuvoBankimportReasonInvoiceRef', 'iban' => 'AuvoBankimportReasonIban', 'rule_business' => 'AuvoBankimportReasonRule', 'manual' => 'AuvoBankimportReasonManual');
 $resultUrls = array(
 	'payment' => '/compta/paiement/card.php?id=',
@@ -146,6 +150,11 @@ if ($lines) {
 	print '<tr class="liste_titre"><td>'.$langs->trans('Date').'</td><td class="right">'.$langs->trans('Amount').'</td><td>'.$langs->trans('AuvoBankimportCounterparty').'</td><td>'.$langs->trans('AuvoBankimportRemittance').'</td><td>'.$langs->trans($mode === 'done' ? 'AuvoBankimportResultColumn' : 'AuvoBankimportAction').'</td></tr>';
 	foreach ($lines as $line) {
 		$suggestion = json_decode((string) $line->suggestion, true) ?: array();
+		if ($ctx !== null) {
+			$stored = $suggestion;
+			$suggestion = auvobankimport_classify($db, (int) $line->fk_account, auvobankimport_line_entry($line), $ctx);
+			if (in_array('manual', (array) ($stored['reasons'] ?? array()), true)) $suggestion['reasons'][] = 'manual';
+		}
 		$amount = (float) $line->amount;
 		print '<tr class="oddeven" id="line'.((int) $line->rowid).'">';
 		print '<td class="nowraponall tdtop">'.dol_print_date($db->jdate($line->booking_date), 'day').'<br><span class="opacitymedium small">'.dol_escape_htmltag($line->account_label).'</span></td>';

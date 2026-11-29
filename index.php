@@ -68,8 +68,22 @@ if ($action === 'upload' && $canWrite) {
 				$summary['pending']++;
 				continue;
 			}
+			$suggestion = null;
 			if (isset($known[$hashes[$i]])) {
-				$summary['known']++;
+				// Hidden as private by classification earlier: Dolibarr may know it by now
+				// (invoice entered, account remembered), so it is checked again.
+				if ($known[$hashes[$i]] !== AUVOBANKIMPORT_STATUS_PRIVATE) {
+					$summary['known']++;
+					continue;
+				}
+				$suggestion = auvobankimport_classify($db, $accountId, $entry, $ctx);
+				if ($suggestion['business'] && auvobankimport_promote_entry($db, $accountId, $hashes[$i], $entry, $suggestion)) {
+					$known[$hashes[$i]] = AUVOBANKIMPORT_STATUS_OPEN;
+					$summary['business']++;
+				} else {
+					$summary['private']++;
+					$privateShown[$hashes[$i]] = $entry;
+				}
 				continue;
 			}
 			$suggestion = auvobankimport_classify($db, $accountId, $entry, $ctx);
@@ -135,7 +149,8 @@ llxHeader('', $langs->trans('AuvoBankimportTitle'), '', '', 0, 0, '', '', '', 'm
 print load_fiche_titre($langs->trans('AuvoBankimportTitle'), '', 'fa-file-import');
 
 if ($summary !== null) {
-	print '<div class="info">'.$langs->trans('AuvoBankimportResult', 'CAMT.'.$summary['type'], $summary['account'], $summary['business'], $summary['private'], $summary['known'], $summary['pending']).'</div>';
+	// trans() takes at most five parameters: header and counts are two strings.
+	print '<div class="info">'.$langs->trans('AuvoBankimportResult', 'CAMT.'.$summary['type'], $summary['account']).' '.$langs->trans('AuvoBankimportResultCounts', $summary['business'], $summary['private'], $summary['known'], $summary['pending']).'</div>';
 	if ($summary['business']) {
 		print '<p><a class="butAction" href="'.dol_buildpath('/auvobankimport/list.php', 1).'">'.$langs->trans('AuvoBankimportGoToOpen', $summary['business']).'</a></p>';
 	}
