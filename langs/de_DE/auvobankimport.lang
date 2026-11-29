@@ -1,0 +1,91 @@
+# AuVo Bankimport - Deutsch
+Module194206Name=AuVo Bankimport
+Module194206Desc=Kontoauszüge (CAMT.052/053) einlesen und geschäftliche Buchungen als Zahlungen buchen
+ModuleAuvoBankimportName=AuVo Bankimport
+Permission19420601=Importierte Kontoauszüge und offene Buchungen ansehen
+Permission19420611=Kontoauszüge einlesen, Buchungen zuordnen und Regeln pflegen
+
+AuvoBankimportMenu=AuVo Bankimport
+AuvoBankimportMenuOpen=Offene Buchungen
+AuvoBankimportMenuDone=Erledigte Buchungen
+AuvoBankimportMenuRules=Regeln
+AuvoBankimportTitle=Kontoauszug einlesen
+
+AuvoBankimportFile=Kontoauszug (CAMT.052 oder CAMT.053, XML)
+AuvoBankimportRead=Einlesen
+AuvoBankimportUploadHelp=Die Datei wird nur gelesen, nicht gespeichert. Gespeichert werden nur geschäftliche Buchungen: solche, die Dolibarr kennt (vorhandene Bankbuchung, offene Rechnung im Verwendungszweck, Bankverbindung eines Geschäftspartners oder eine Regel). Von allen anderen Buchungen bleibt nur eine Prüfsumme, damit sie beim nächsten Einlesen nicht wieder erscheinen. Das Bankkonto wird über die IBAN der Datei gefunden.
+AuvoBankimportResult=%s für %s eingelesen: %s geschäftlich, %s privat ausgeblendet, %s schon bekannt, %s vorgemerkt (noch nicht gebucht, kommen mit dem nächsten Auszug).
+AuvoBankimportGoToOpen=%s offene Buchung(en) bearbeiten
+AuvoBankimportPrivateShown=%s Buchung(en) als privat ausgeblendet
+AuvoBankimportPrivateShownHelp=– nur jetzt sichtbar, nichts davon ist gespeichert. Geschäftliche Buchungen hier anhaken und übernehmen.
+AuvoBankimportTakeOver=Übernehmen
+AuvoBankimportTakeOverSelected=Angehakte Buchungen als geschäftlich übernehmen
+AuvoBankimportRememberIban=Gegenkonto merken
+AuvoBankimportPromoted=%s Buchung(en) als geschäftlich übernommen.
+
+AuvoBankimportCounterparty=Gegenseite
+AuvoBankimportRemittance=Verwendungszweck
+AuvoBankimportAction=Zuordnung
+AuvoBankimportResultColumn=Ergebnis
+AuvoBankimportNoneOpen=Keine offenen Buchungen.
+AuvoBankimportNoneDone=Noch keine erledigten Buchungen.
+AuvoBankimportExecute=Ausführen
+
+AuvoBankimportReasonBankline=Bankbuchung vorhanden
+AuvoBankimportReasonInvoiceRef=Rechnung im Verwendungszweck
+AuvoBankimportReasonIban=Konto eines Geschäftspartners
+AuvoBankimportReasonRule=Regel
+AuvoBankimportReasonManual=von Hand übernommen
+
+AuvoBankimportChoiceBankline=Mit vorhandener Bankbuchung vom %s abgleichen
+AuvoBankimportChoicePayCustomer=Kundenrechnung %s bezahlen (%s)
+AuvoBankimportChoicePaySupplier=Lieferantenrechnung %s bezahlen (%s)
+AuvoBankimportRemain=offen %s
+AuvoBankimportCloseRest=Restbetrag ausbuchen (Skonto/Rundung), Rechnung als bezahlt schließen
+AuvoBankimportRememberIbanPartner=Gegenkonto für diesen Geschäftspartner merken
+AuvoBankimportChoiceVarious=Sonstige Zahlung buchen
+AuvoBankimportRememberIbanVarious=Gegenkonto mit Bezeichnung und Konto als Regel merken
+AuvoBankimportChoicePrivate=Privat
+AuvoBankimportChoicePrivateHelp=Inhalt wird gelöscht, nur die Prüfsumme bleibt
+AuvoBankimportRememberIbanPrivate=Gegenkonto künftig immer als privat behandeln
+
+AuvoBankimportResultPayment=Kundenzahlung
+AuvoBankimportResultPaymentSupplier=Lieferantenzahlung
+AuvoBankimportResultVarious=Sonstige Zahlung
+AuvoBankimportResultBankline=Bankbuchung abgeglichen
+AuvoBankimportPaymentNote=Aus Kontoauszug (AuVo Bankimport): %s
+AuvoBankimportCloseNote=Restbetrag beim Kontoauszug-Abgleich ausgebucht (AuVo Bankimport)
+AuvoBankimportReconciled=Bankbuchung abgeglichen.
+AuvoBankimportPaid=Zahlung angelegt und abgeglichen.
+AuvoBankimportVariousDone=Sonstige Zahlung angelegt und abgeglichen.
+AuvoBankimportMadePrivate=Als privat markiert, Inhalt gelöscht.
+
+AuvoBankimportRulesHelp=Regeln entscheiden, ob eine Buchung geschäftlich oder privat ist. IBAN-Regeln vergleichen das Gegenkonto, Text-Regeln suchen in Gegenseite, Verwendungszweck und Buchungsart (ohne Groß-/Kleinschreibung). Eine private Regel gewinnt gegen Rechnungs- und Kontotreffer, nicht aber gegen eine vorhandene Bankbuchung. Bezeichnung und Buchhaltungskonto werden bei „Sonstige Zahlung“ vorgeschlagen.
+AuvoBankimportPattern=IBAN bzw. Text
+AuvoBankimportKindText=Text
+AuvoBankimportClassification=Einordnung
+AuvoBankimportBusiness=geschäftlich
+AuvoBankimportPrivate=privat
+AuvoBankimportDefaultLabel=Bezeichnung (Sonstige Zahlung)
+AuvoBankimportRuleAdded=Regel gespeichert.
+AuvoBankimportRuleDeleted=Regel gelöscht.
+
+AuvoBankimportSetupTolerance=Datumsabweichung beim Abgleich (Tage)
+AuvoBankimportSetupToleranceHelp=So viele Tage darf eine vorhandene Dolibarr-Bankbuchung vom Buchungsdatum des Auszugs abweichen.
+AuvoBankimportSetupReconcile=Buchungen als abgestimmt markieren
+AuvoBankimportSetupReconcileHelp=Angelegte und abgeglichene Bankbuchungen bekommen die Auszugsnummer JJJJMM und gelten in Dolibarr als abgestimmt.
+
+AuvoBankimportErrNoFile=Bitte eine Datei auswählen.
+AuvoBankimportErrFileSize=Die Datei ist leer oder größer als 10 MB.
+AuvoBankimportErrNotCamt=Die Datei ist kein CAMT.052- oder CAMT.053-Kontoauszug.
+AuvoBankimportErrSeveralAccounts=Die Datei enthält mehrere Konten. Bitte je Konto eine Datei exportieren.
+AuvoBankimportErrUnknownIban=Kein Bankkonto in Dolibarr hat die IBAN %s. Bitte die IBAN beim Bankkonto eintragen.
+AuvoBankimportErrCurrency=Die Währung des Auszugs passt nicht zum Bankkonto.
+AuvoBankimportErrStore=Die Buchungen konnten nicht gespeichert werden: %s
+AuvoBankimportErrLineNotOpen=Die Buchung ist nicht mehr offen.
+AuvoBankimportErrNoChoice=Bitte eine Zuordnung wählen.
+AuvoBankimportErrBankLine=Die Bankbuchung ist nicht mehr frei oder passt nicht mehr.
+AuvoBankimportErrReconcile=Die Bankbuchung konnte nicht abgestimmt werden.
+AuvoBankimportErrDirection=Eingänge bezahlen Kundenrechnungen, Ausgänge Lieferantenrechnungen.
+AuvoBankimportErrInvoiceNotOpen=Die Rechnung ist nicht mehr offen.
+AuvoBankimportErrRule=Die Regel konnte nicht gespeichert werden (Text mindestens 3 Zeichen).

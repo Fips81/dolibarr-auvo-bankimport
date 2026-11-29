@@ -1,0 +1,91 @@
+# AuVo Bankimport - English
+Module194206Name=AuVo Bankimport
+Module194206Desc=Read bank statements (CAMT.052/053) and book the business entries as payments
+ModuleAuvoBankimportName=AuVo Bankimport
+Permission19420601=View imported statements and open bookings
+Permission19420611=Import statements, settle bookings and manage rules
+
+AuvoBankimportMenu=AuVo Bankimport
+AuvoBankimportMenuOpen=Open bookings
+AuvoBankimportMenuDone=Settled bookings
+AuvoBankimportMenuRules=Rules
+AuvoBankimportTitle=Import bank statement
+
+AuvoBankimportFile=Bank statement (CAMT.052 or CAMT.053, XML)
+AuvoBankimportRead=Import
+AuvoBankimportUploadHelp=The file is read, not stored. Only business bookings are kept: the ones Dolibarr knows (existing bank line, open invoice named in the remittance, bank account of a third party, or a rule). Of all other bookings only a fingerprint is kept so they do not come back on the next import. The bank account is found by the IBAN in the file.
+AuvoBankimportResult=%s for %s imported: %s business, %s hidden as private, %s already known, %s pending (not booked yet, they come with the next statement).
+AuvoBankimportGoToOpen=Settle %s open booking(s)
+AuvoBankimportPrivateShown=%s booking(s) hidden as private
+AuvoBankimportPrivateShownHelp=- visible only now, none of it is stored. Tick business bookings here and take them over.
+AuvoBankimportTakeOver=Take over
+AuvoBankimportTakeOverSelected=Take over ticked bookings as business
+AuvoBankimportRememberIban=Remember account
+AuvoBankimportPromoted=%s booking(s) taken over as business.
+
+AuvoBankimportCounterparty=Counterparty
+AuvoBankimportRemittance=Remittance information
+AuvoBankimportAction=Settle as
+AuvoBankimportResultColumn=Result
+AuvoBankimportNoneOpen=No open bookings.
+AuvoBankimportNoneDone=No settled bookings yet.
+AuvoBankimportExecute=Execute
+
+AuvoBankimportReasonBankline=bank line exists
+AuvoBankimportReasonInvoiceRef=invoice in remittance
+AuvoBankimportReasonIban=account of a third party
+AuvoBankimportReasonRule=rule
+AuvoBankimportReasonManual=taken over by hand
+
+AuvoBankimportChoiceBankline=Reconcile with existing bank line of %s
+AuvoBankimportChoicePayCustomer=Pay customer invoice %s (%s)
+AuvoBankimportChoicePaySupplier=Pay supplier invoice %s (%s)
+AuvoBankimportRemain=open %s
+AuvoBankimportCloseRest=Write off the rest (discount/rounding) and close the invoice as paid
+AuvoBankimportRememberIbanPartner=Remember the account for this third party
+AuvoBankimportChoiceVarious=Book a various payment
+AuvoBankimportRememberIbanVarious=Remember the account with label and accounting account as rule
+AuvoBankimportChoicePrivate=Private
+AuvoBankimportChoicePrivateHelp=content is deleted, only the fingerprint stays
+AuvoBankimportRememberIbanPrivate=Always treat this account as private
+
+AuvoBankimportResultPayment=Customer payment
+AuvoBankimportResultPaymentSupplier=Supplier payment
+AuvoBankimportResultVarious=Various payment
+AuvoBankimportResultBankline=Bank line reconciled
+AuvoBankimportPaymentNote=From bank statement (AuVo Bankimport): %s
+AuvoBankimportCloseNote=Rest written off when matching the bank statement (AuVo Bankimport)
+AuvoBankimportReconciled=Bank line reconciled.
+AuvoBankimportPaid=Payment created and reconciled.
+AuvoBankimportVariousDone=Various payment created and reconciled.
+AuvoBankimportMadePrivate=Marked as private, content deleted.
+
+AuvoBankimportRulesHelp=Rules decide whether a booking is business or private. IBAN rules compare the counterparty account, text rules search counterparty, remittance and booking type (case-insensitive). A private rule wins over invoice and account matches, but not over an existing bank line. Label and accounting account are proposed for a various payment.
+AuvoBankimportPattern=IBAN or text
+AuvoBankimportKindText=Text
+AuvoBankimportClassification=Classification
+AuvoBankimportBusiness=business
+AuvoBankimportPrivate=private
+AuvoBankimportDefaultLabel=Label (various payment)
+AuvoBankimportRuleAdded=Rule saved.
+AuvoBankimportRuleDeleted=Rule deleted.
+
+AuvoBankimportSetupTolerance=Date tolerance when matching (days)
+AuvoBankimportSetupToleranceHelp=How many days an existing Dolibarr bank line may differ from the booking date of the statement.
+AuvoBankimportSetupReconcile=Mark bookings as reconciled
+AuvoBankimportSetupReconcileHelp=Created and matched bank lines get the statement number YYYYMM and count as reconciled in Dolibarr.
+
+AuvoBankimportErrNoFile=Please choose a file.
+AuvoBankimportErrFileSize=The file is empty or larger than 10 MB.
+AuvoBankimportErrNotCamt=The file is not a CAMT.052 or CAMT.053 bank statement.
+AuvoBankimportErrSeveralAccounts=The file holds several accounts. Please export one file per account.
+AuvoBankimportErrUnknownIban=No bank account in Dolibarr has the IBAN %s. Please enter the IBAN on the bank account.
+AuvoBankimportErrCurrency=The currency of the statement does not match the bank account.
+AuvoBankimportErrStore=The bookings could not be stored: %s
+AuvoBankimportErrLineNotOpen=The booking is no longer open.
+AuvoBankimportErrNoChoice=Please choose how to settle the booking.
+AuvoBankimportErrBankLine=The bank line is no longer free or no longer matches.
+AuvoBankimportErrReconcile=The bank line could not be reconciled.
+AuvoBankimportErrDirection=Incoming payments pay customer invoices, outgoing payments supplier invoices.
+AuvoBankimportErrInvoiceNotOpen=The invoice is no longer open.
+AuvoBankimportErrRule=The rule could not be saved (text at least 3 characters).

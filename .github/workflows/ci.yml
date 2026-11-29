@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        # Pinned by SHA (supply chain): v7.0.1 (Node 24)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: PHP version
+        run: php -v
+
+      - name: Lint PHP
+        run: |
+          find . -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+          echo "Lint OK"
+
+      - name: Language files have the same keys
+        run: |
+          diff <(grep -o '^[A-Za-z0-9_]*=' langs/de_DE/auvobankimport.lang | sort) \
+               <(grep -o '^[A-Za-z0-9_]*=' langs/en_US/auvobankimport.lang | sort)
+
+      - name: CAMT reader tests
+        run: php tests/camt-tests.php
