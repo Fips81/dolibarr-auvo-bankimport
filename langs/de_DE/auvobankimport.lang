@@ -36,6 +36,13 @@ AuvoBankimportReasonBankline=Bankbuchung vorhanden
 AuvoBankimportReasonInvoiceRef=Rechnung im Verwendungszweck
 AuvoBankimportReasonIban=Konto eines Geschäftspartners
 AuvoBankimportReasonRule=Regel
+AuvoBankimportReasonInvoicePaid=bezahlte Rechnung im Verwendungszweck
+AuvoBankimportAmountDiffers=Betrag weicht ab
+AuvoBankimportChoiceAck=Schon in Dolibarr erfasst, nur abhaken
+AuvoBankimportChoiceAckPaid=Rechnung %s ist bereits bezahlt
+AuvoBankimportChoiceAckHelp=keine Buchung, die Zahlung steht in anderer Form in Dolibarr
+AuvoBankimportResultAck=abgehakt (schon erfasst)
+AuvoBankimportAcked=Als schon erfasst abgehakt.
 AuvoBankimportReasonManual=von Hand übernommen
 
 AuvoBankimportChoiceBankline=Mit vorhandener Bankbuchung vom %s abgleichen

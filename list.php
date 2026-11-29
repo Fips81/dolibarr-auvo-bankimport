@@ -38,6 +38,8 @@ if ($action === 'settle' && $canWrite) {
 	$errors = array();
 	if (!$line || (int) $line->status !== AUVOBANKIMPORT_STATUS_OPEN) {
 		$errors[] = $langs->trans('AuvoBankimportErrLineNotOpen');
+	} elseif ($choice === 'ack') {
+		if (auvobankimport_mark_done($db, $user, $lineId, 'ack', 0, 0)) setEventMessages($langs->trans('AuvoBankimportAcked'), null, 'mesgs');
 	} elseif ($choice === 'private') {
 		if (auvobankimport_make_private($db, $lineId)) setEventMessages($langs->trans('AuvoBankimportMadePrivate'), null, 'mesgs');
 		if (GETPOSTINT('remember_private_'.$lineId) && !empty($line->counterparty_iban)) {
@@ -136,14 +138,14 @@ if (!$lines) {
 // remembered since the import count right away.
 $ctx = $mode === 'open' && $lines ? auvobankimport_context($db) : null;
 
-$reasonLabels = array('bankline' => 'AuvoBankimportReasonBankline', 'invoice_ref' => 'AuvoBankimportReasonInvoiceRef', 'iban' => 'AuvoBankimportReasonIban', 'rule_business' => 'AuvoBankimportReasonRule', 'manual' => 'AuvoBankimportReasonManual');
+$reasonLabels = array('bankline' => 'AuvoBankimportReasonBankline', 'invoice_ref' => 'AuvoBankimportReasonInvoiceRef', 'invoice_paid' => 'AuvoBankimportReasonInvoicePaid', 'iban' => 'AuvoBankimportReasonIban', 'rule_business' => 'AuvoBankimportReasonRule', 'manual' => 'AuvoBankimportReasonManual');
 $resultUrls = array(
 	'payment' => '/compta/paiement/card.php?id=',
 	'payment_supplier' => '/fourn/paiement/card.php?id=',
 	'payment_various' => '/compta/bank/various_payment/card.php?id=',
 	'bankline' => '/compta/bank/line.php?rowid=',
 );
-$resultLabels = array('payment' => 'AuvoBankimportResultPayment', 'payment_supplier' => 'AuvoBankimportResultPaymentSupplier', 'payment_various' => 'AuvoBankimportResultVarious', 'bankline' => 'AuvoBankimportResultBankline');
+$resultLabels = array('ack' => 'AuvoBankimportResultAck', 'payment' => 'AuvoBankimportResultPayment', 'payment_supplier' => 'AuvoBankimportResultPaymentSupplier', 'payment_various' => 'AuvoBankimportResultVarious', 'bankline' => 'AuvoBankimportResultBankline');
 
 if ($lines) {
 	print '<div class="div-table-responsive"><table class="noborder centpercent">';
@@ -168,7 +170,7 @@ if ($lines) {
 
 		if ($mode === 'done') {
 			$type = (string) $line->result_type;
-			$link = isset($resultUrls[$type]) ? '<a href="'.DOL_URL_ROOT.$resultUrls[$type].((int) $line->result_id).'">'.$langs->trans($resultLabels[$type]).'</a>' : '';
+			$link = isset($resultUrls[$type]) ? '<a href="'.DOL_URL_ROOT.$resultUrls[$type].((int) $line->result_id).'">'.$langs->trans($resultLabels[$type]).'</a>' : (isset($resultLabels[$type]) ? $langs->trans($resultLabels[$type]) : '');
 			print '<td class="tdtop">'.$link.'<br><span class="opacitymedium small">'.dol_print_date($db->jdate($line->date_done), 'dayhour').'</span></td></tr>';
 			continue;
 		}
@@ -179,15 +181,17 @@ if ($lines) {
 		if ($canWrite) {
 			print '<form method="POST" action="'.$_SERVER['PHP_SELF'].'">';
 			print '<input type="hidden" name="token" value="'.newToken().'"><input type="hidden" name="action" value="settle"><input type="hidden" name="line_id" value="'.$lineId.'">';
-			$first = true;
-			$radio = function ($value, $label, $help = '') use (&$first, $lineId) {
-				$html = '<label class="block paddingbottom"><input type="radio" name="choice_'.$lineId.'" value="'.dol_escape_htmltag($value).'"'.($first ? ' checked' : '').'> '.$label.($help !== '' ? ' <span class="opacitymedium small">'.$help.'</span>' : '').'</label>';
-				$first = false;
-				return $html;
+			// Only a sure proposal is preselected: an existing bank line, an invoice named in the
+			// remittance, or an invoice of the partner with exactly the booked amount.
+			$preselect = '';
+			$radio = function ($value, $label, $help = '', $sure = false) use (&$preselect, $lineId) {
+				$checked = $sure && $preselect === '';
+				if ($checked) $preselect = $value;
+				return '<label class="block paddingbottom"><input type="radio" name="choice_'.$lineId.'" value="'.dol_escape_htmltag($value).'"'.($checked ? ' checked' : '').'> '.$label.($help !== '' ? ' <span class="opacitymedium small">'.$help.'</span>' : '').'</label>';
 			};
 			// Bank lines that are still free (the list may have changed since the import).
 			foreach (auvobankimport_bank_line_candidates($db, (int) $line->fk_account, $amount, (string) $line->booking_date) as $candidate) {
-				print $radio('bankline_'.$candidate['id'], $langs->trans('AuvoBankimportChoiceBankline', dol_print_date(dol_stringtotime($candidate['date'].' 12:00:00'), 'day')), dol_escape_htmltag($langs->trans(preg_replace('/^\((.*)\)$/', '$1', $candidate['label']))));
+				print $radio('bankline_'.$candidate['id'], $langs->trans('AuvoBankimportChoiceBankline', dol_print_date(dol_stringtotime($candidate['date'].' 12:00:00'), 'day')), dol_escape_htmltag($langs->trans(preg_replace('/^\((.*)\)$/', '$1', $candidate['label']))), true);
 			}
 			$hasInvoice = false;
 			$remainBelow = false;
@@ -195,8 +199,10 @@ if ($lines) {
 				$kind = $inv['type'] === 'customer' ? 'customer' : 'supplier';
 				$url = DOL_URL_ROOT.($kind === 'customer' ? '/compta/facture/card.php?facid=' : '/fourn/facture/card.php?facid=').((int) $inv['id']);
 				$text = $langs->trans($kind === 'customer' ? 'AuvoBankimportChoicePayCustomer' : 'AuvoBankimportChoicePaySupplier', '<a href="'.$url.'" target="_blank" rel="noopener">'.dol_escape_htmltag($inv['ref'].($inv['ref_other'] !== '' && $inv['ref_other'] !== $inv['ref'] ? ' / '.$inv['ref_other'] : '')).'</a>', dol_escape_htmltag($inv['socname']));
+				$exact = abs($inv['remain'] - abs($amount)) < 0.005;
 				$help = $langs->trans('AuvoBankimportRemain', price($inv['remain'], 0, $langs, 1, -1, 2, 'EUR'));
-				print $radio($kind.'_'.((int) $inv['id']), $text, $help);
+				if (!$exact && ($inv['why'] ?? '') !== 'ref') $help .= ' – '.$langs->trans('AuvoBankimportAmountDiffers');
+				print $radio($kind.'_'.((int) $inv['id']), $text, $help, ($inv['why'] ?? '') === 'ref' || $exact);
 				$hasInvoice = true;
 				if ($inv['remain'] - abs($amount) > 0.005) $remainBelow = true;
 			}
@@ -224,6 +230,10 @@ if ($lines) {
 				print '<label class="block small"><input type="checkbox" name="remember_various_'.$lineId.'" value="1"> '.$langs->trans('AuvoBankimportRememberIbanVarious').'</label>';
 			}
 			print '</div>';
+			// Already in Dolibarr in another form (e.g. one payment for two transfers): only tick off.
+			$knownText = array();
+			foreach ((array) ($suggestion['known_invoices'] ?? array()) as $inv) $knownText[] = dol_escape_htmltag($inv['ref']);
+			print $radio('ack', $langs->trans('AuvoBankimportChoiceAck'), $knownText ? $langs->trans('AuvoBankimportChoiceAckPaid', implode(', ', $knownText)) : $langs->trans('AuvoBankimportChoiceAckHelp'), (bool) $knownText);
 			print $radio('private', $langs->trans('AuvoBankimportChoicePrivate'), $langs->trans('AuvoBankimportChoicePrivateHelp'));
 			if (!empty($line->counterparty_iban)) {
 				print '<div class="paddingleft small"><label><input type="checkbox" name="remember_private_'.$lineId.'" value="1"> '.$langs->trans('AuvoBankimportRememberIbanPrivate').'</label></div>';

@@ -54,8 +54,9 @@ function auvobankimport_context($db)
 {
 	require_once DOL_DOCUMENT_ROOT.'/compta/facture/class/facture.class.php';
 	require_once DOL_DOCUMENT_ROOT.'/fourn/class/fournisseur.facture.class.php';
+	require_once DOL_DOCUMENT_ROOT.'/core/lib/date.lib.php';
 
-	$ctx = array('soc_ibans' => array(), 'rules' => array(), 'customer' => array(), 'supplier' => array(), 'socnames' => array());
+	$ctx = array('soc_ibans' => array(), 'rules' => array(), 'customer' => array(), 'supplier' => array(), 'socnames' => array(), 'known' => array());
 
 	// Third-party bank accounts; the IBAN is stored encrypted.
 	$sql = "SELECT sr.fk_soc, sr.iban_prefix FROM ".MAIN_DB_PREFIX."societe_rib sr";
@@ -96,6 +97,17 @@ function auvobankimport_context($db)
 				'remain' => $remain,
 			);
 			$ctx['socnames'][(int) $obj->fk_soc] = (string) $obj->socname;
+		}
+		// Paid or closed invoices of the last 18 months: a booking naming one of them is
+		// business too (e.g. one payment in Dolibarr, two transfers on the statement).
+		$sql = "SELECT f.rowid, ".$refs.", f.fk_soc, s.nom AS socname FROM ".MAIN_DB_PREFIX.$table." f";
+		$sql .= " JOIN ".MAIN_DB_PREFIX."societe s ON s.rowid = f.fk_soc";
+		$sql .= " WHERE f.entity IN (".getEntity($kind === 'customer' ? 'invoice' : 'supplier_invoice').") AND f.fk_statut IN (1, 2) AND f.paye = 1";
+		$sql .= " AND f.datef >= '".$db->idate(dol_time_plus_duree(dol_now(), -18, 'm'))."'";
+		$sql .= " ORDER BY f.rowid DESC".$db->plimit(2000);
+		$resql = $db->query($sql);
+		while ($resql && ($obj = $db->fetch_object($resql))) {
+			$ctx['known'][$kind][(int) $obj->rowid] = array('id' => (int) $obj->rowid, 'ref' => (string) $obj->ref, 'ref_other' => (string) $obj->ref_other, 'fk_soc' => (int) $obj->fk_soc, 'socname' => (string) $obj->socname, 'type' => $kind);
 		}
 	}
 	return $ctx;
@@ -189,12 +201,12 @@ function auvobankimport_bank_line_candidates($db, $accountId, $amount, $date)
  * @param int $accountId
  * @param array<string,mixed> $entry
  * @param array<string,mixed> $ctx auvobankimport_context()
- * @return array{business:bool,reasons:array<int,string>,bank_lines:array<int,array<string,mixed>>,invoices:array<int,array<string,mixed>>,fk_soc:int,rule:?array<string,mixed>}
+ * @return array{business:bool,reasons:array<int,string>,bank_lines:array<int,array<string,mixed>>,invoices:array<int,array<string,mixed>>,known_invoices?:array<int,array<string,mixed>>,fk_soc:int,rule:?array<string,mixed>}
  */
 function auvobankimport_classify($db, $accountId, array $entry, array $ctx)
 {
 	$amount = (float) $entry['amount'];
-	$result = array('business' => false, 'reasons' => array(), 'bank_lines' => array(), 'invoices' => array(), 'fk_soc' => 0, 'rule' => null);
+	$result = array('business' => false, 'reasons' => array(), 'bank_lines' => array(), 'invoices' => array(), 'known_invoices' => array(), 'fk_soc' => 0, 'rule' => null);
 
 	$result['bank_lines'] = auvobankimport_bank_line_candidates($db, $accountId, $amount, (string) $entry['booking_date']);
 	if ($result['bank_lines']) {
@@ -219,6 +231,21 @@ function auvobankimport_classify($db, $accountId, array $entry, array $ctx)
 		}
 	}
 	if ($found) $result['reasons'][] = 'invoice_ref';
+	// Named invoice already paid: business, nothing left to pay (settled as "already recorded").
+	$result['known_invoices'] = array();
+	if (!$found) {
+		foreach ($ctx['known'][$kind] ?? array() as $invoice) {
+			if (auvobankimport_text_names_ref((string) $entry['remittance'], $invoice['ref'])
+				|| ($invoice['ref_other'] !== '' && auvobankimport_text_names_ref((string) $entry['remittance'], $invoice['ref_other']))) {
+				$result['known_invoices'][] = $invoice;
+			}
+		}
+		if ($result['known_invoices']) {
+			$result['business'] = true;
+			$result['reasons'][] = 'invoice_paid';
+			if (!$result['fk_soc']) $result['fk_soc'] = $result['known_invoices'][0]['fk_soc'];
+		}
+	}
 
 	$iban = auvobankimport_normalize_iban((string) $entry['counterparty_iban']);
 	$fkSoc = $ctx['soc_ibans'][$iban] ?? 0;

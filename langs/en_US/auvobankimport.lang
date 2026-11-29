@@ -36,6 +36,13 @@ AuvoBankimportReasonBankline=bank line exists
 AuvoBankimportReasonInvoiceRef=invoice in remittance
 AuvoBankimportReasonIban=account of a third party
 AuvoBankimportReasonRule=rule
+AuvoBankimportReasonInvoicePaid=paid invoice in remittance
+AuvoBankimportAmountDiffers=amount differs
+AuvoBankimportChoiceAck=Already recorded in Dolibarr, just tick off
+AuvoBankimportChoiceAckPaid=invoice %s is already paid
+AuvoBankimportChoiceAckHelp=no booking, the payment is in Dolibarr in another form
+AuvoBankimportResultAck=ticked off (already recorded)
+AuvoBankimportAcked=Ticked off as already recorded.
 AuvoBankimportReasonManual=taken over by hand
 
 AuvoBankimportChoiceBankline=Reconcile with existing bank line of %s
