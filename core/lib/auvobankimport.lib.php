@@ -98,11 +98,12 @@ function auvobankimport_context($db)
 			);
 			$ctx['socnames'][(int) $obj->fk_soc] = (string) $obj->socname;
 		}
-		// Paid or closed invoices of the last 18 months: a booking naming one of them is
+		// Paid or closed invoices of the last 18 months (status 2 includes "paid partially",
+		// closed with a cash discount, where paye stays 0): a booking naming one of them is
 		// business too (e.g. one payment in Dolibarr, two transfers on the statement).
 		$sql = "SELECT f.rowid, ".$refs.", f.fk_soc, s.nom AS socname FROM ".MAIN_DB_PREFIX.$table." f";
 		$sql .= " JOIN ".MAIN_DB_PREFIX."societe s ON s.rowid = f.fk_soc";
-		$sql .= " WHERE f.entity IN (".getEntity($kind === 'customer' ? 'invoice' : 'supplier_invoice').") AND f.fk_statut IN (1, 2) AND f.paye = 1";
+		$sql .= " WHERE f.entity IN (".getEntity($kind === 'customer' ? 'invoice' : 'supplier_invoice').") AND (f.paye = 1 OR f.fk_statut = 2)";
 		$sql .= " AND f.datef >= '".$db->idate(dol_time_plus_duree(dol_now(), -18, 'm'))."'";
 		$sql .= " ORDER BY f.rowid DESC".$db->plimit(2000);
 		$resql = $db->query($sql);
