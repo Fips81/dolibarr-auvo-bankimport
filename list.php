@@ -59,6 +59,28 @@ if ($action === 'settle' && $canWrite) {
 			$errors[] = $langs->trans('AuvoBankimportErrReconcile');
 		}
 		if ($errors) $db->rollback(); else { $db->commit(); setEventMessages($langs->trans('AuvoBankimportReconciled'), null, 'mesgs'); }
+	} elseif (preg_match('/^banklinenear_(\d+)$/', $choice, $m)) {
+		// Bank line with a small difference: reconcile it and book the difference as a various payment,
+		// so that Dolibarr's balance matches the statement.
+		if (!$user->hasRight('banque', 'consolidate') || !$user->hasRight('banque', 'modifier')) accessforbidden();
+		$near = null;
+		foreach (auvobankimport_bank_line_candidates($db, (int) $line->fk_account, (float) $line->amount, (string) $line->booking_date, true) as $candidate) {
+			if ($candidate['id'] === (int) $m[1]) $near = $candidate;
+		}
+		$diffLabel = GETPOST('difflabel_'.$lineId, 'alphanohtml');
+		$diffCode = GETPOST('diffcode_'.$lineId, 'alphanohtml');
+		if ($diffCode === '-1') $diffCode = '';
+		$db->begin();
+		if (!$near || abs($near['diff']) < 0.005) {
+			$errors[] = $langs->trans('AuvoBankimportErrBankLine');
+		} else {
+			$various = auvobankimport_various_payment($db, $user, $line, $diffLabel, $diffCode, $errors, $near['diff']);
+			if ($various && (auvobankimport_reconcile($db, $user, (int) $near['id'], (string) $line->booking_date) < 0
+				|| !auvobankimport_mark_done($db, $user, $lineId, 'bankline', (int) $near['id'], (int) $near['id']))) {
+				$errors[] = $langs->trans('AuvoBankimportErrReconcile');
+			}
+		}
+		if ($errors) $db->rollback(); else { $db->commit(); setEventMessages($langs->trans('AuvoBankimportReconciledDiff', price($near['diff'], 0, $langs, 1, -1, 2, 'EUR')), null, 'mesgs'); }
 	} elseif (preg_match('/^(customer|supplier)_(\d+)$/', $choice, $m)) {
 		$kind = $m[1];
 		$allowed = $kind === 'customer' ? $user->hasRight('facture', 'paiement') : ($user->hasRight('fournisseur', 'facture', 'creer') || $user->hasRight('supplier_invoice', 'creer'));
@@ -138,7 +160,7 @@ if (!$lines) {
 // remembered since the import count right away.
 $ctx = $mode === 'open' && $lines ? auvobankimport_context($db) : null;
 
-$reasonLabels = array('bankline' => 'AuvoBankimportReasonBankline', 'invoice_ref' => 'AuvoBankimportReasonInvoiceRef', 'invoice_paid' => 'AuvoBankimportReasonInvoicePaid', 'iban' => 'AuvoBankimportReasonIban', 'rule_business' => 'AuvoBankimportReasonRule', 'manual' => 'AuvoBankimportReasonManual');
+$reasonLabels = array('bankline' => 'AuvoBankimportReasonBankline', 'bankline_near' => 'AuvoBankimportReasonBanklineNear', 'name' => 'AuvoBankimportReasonName', 'invoice_ref' => 'AuvoBankimportReasonInvoiceRef', 'invoice_paid' => 'AuvoBankimportReasonInvoicePaid', 'iban' => 'AuvoBankimportReasonIban', 'rule_business' => 'AuvoBankimportReasonRule', 'manual' => 'AuvoBankimportReasonManual');
 $resultUrls = array(
 	'payment' => '/compta/paiement/card.php?id=',
 	'payment_supplier' => '/fourn/paiement/card.php?id=',
@@ -193,6 +215,23 @@ if ($lines) {
 			foreach (auvobankimport_bank_line_candidates($db, (int) $line->fk_account, $amount, (string) $line->booking_date) as $candidate) {
 				print $radio('bankline_'.$candidate['id'], $langs->trans('AuvoBankimportChoiceBankline', dol_print_date(dol_stringtotime($candidate['date'].' 12:00:00'), 'day')), dol_escape_htmltag($langs->trans(preg_replace('/^\((.*)\)$/', '$1', $candidate['label']))), true);
 			}
+			// Bank lines with a small difference (e.g. entered by hand with 249.99 for 250.00): never preselected.
+			$nearLines = (array) ($suggestion['near_bank_lines'] ?? array());
+			foreach ($nearLines as $candidate) {
+				print $radio('banklinenear_'.$candidate['id'], $langs->trans('AuvoBankimportChoiceBanklineNear', dol_print_date(dol_stringtotime($candidate['date'].' 12:00:00'), 'day'), price($candidate['amount'], 0, $langs, 1, -1, 2, 'EUR')),
+					dol_escape_htmltag($langs->trans(preg_replace('/^\((.*)\)$/', '$1', $candidate['label']))).' – '.$langs->trans('AuvoBankimportDifference', price($candidate['diff'], 0, $langs, 1, -1, 2, 'EUR')));
+			}
+			if ($nearLines) {
+				print '<div class="paddingleft small">'.$langs->trans('AuvoBankimportDiffBookedAs').' ';
+				print '<input type="text" name="difflabel_'.$lineId.'" class="minwidth150" maxlength="255" value="'.dol_escape_htmltag($langs->trans('AuvoBankimportDiffLabel', (string) $line->counterparty_name)).'"> ';
+				$diffAccount = getDolGlobalString('AUVOBANKIMPORT_DIFF_ACCOUNT');
+				if ($formAccounting) {
+					print $formAccounting->select_account($diffAccount, 'diffcode_'.$lineId, 1, array(), 1, 1, 'minwidth150 maxwidth250');
+				} else {
+					print '<input type="text" name="diffcode_'.$lineId.'" class="width100" value="'.dol_escape_htmltag($diffAccount).'" placeholder="'.dol_escape_htmltag($langs->trans('AccountAccounting')).'">';
+				}
+				print '</div>';
+			}
 			$hasInvoice = false;
 			$remainBelow = false;
 			foreach ((array) ($suggestion['invoices'] ?? array()) as $inv) {
@@ -202,7 +241,9 @@ if ($lines) {
 				$exact = abs($inv['remain'] - abs($amount)) < 0.005;
 				$help = $langs->trans('AuvoBankimportRemain', price($inv['remain'], 0, $langs, 1, -1, 2, 'EUR'));
 				if (!$exact && ($inv['why'] ?? '') !== 'ref') $help .= ' – '.$langs->trans('AuvoBankimportAmountDiffers');
-				print $radio($kind.'_'.((int) $inv['id']), $text, $help, ($inv['why'] ?? '') === 'ref' || $exact);
+				// Found only by the counterparty's name: proposed, but never preselected.
+				if (($inv['why'] ?? '') === 'name') $help .= ' – '.$langs->trans('AuvoBankimportFoundByName');
+				print $radio($kind.'_'.((int) $inv['id']), $text, $help, ($inv['why'] ?? '') === 'ref' || ($exact && ($inv['why'] ?? '') === 'partner'));
 				$hasInvoice = true;
 				if ($inv['remain'] - abs($amount) > 0.005) $remainBelow = true;
 			}

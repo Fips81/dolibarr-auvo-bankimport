@@ -48,6 +48,7 @@ class modAuvoBankimport extends DolibarrModules
 		$this->const = array(
 			array('AUVOBANKIMPORT_DATE_TOLERANCE', 'int', '3', 'Tage Abweichung beim Abgleich mit vorhandenen Bankbuchungen', 1, 'current', 0),
 			array('AUVOBANKIMPORT_RECONCILE', 'int', '1', 'Angelegte und abgeglichene Bankbuchungen als abgestimmt markieren (Kontoauszugsnummer)', 1, 'current', 0),
+			array('AUVOBANKIMPORT_AMOUNT_TOLERANCE', 'chaine', '1', 'Betragsabweichung (EUR), bis zu der eine vorhandene Bankbuchung als ähnlich vorgeschlagen wird', 1, 'current', 0),
 		);
 
 		if (!isset($conf->auvobankimport) || !isset($conf->auvobankimport->enabled)) {

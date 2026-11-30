@@ -15,6 +15,7 @@
  */
 
 require_once __DIR__.'/auvobankimport_camt.php';
+require_once __DIR__.'/auvobankimport_match.php';
 
 const AUVOBANKIMPORT_STATUS_OPEN = 0;
 const AUVOBANKIMPORT_STATUS_DONE = 1;
@@ -56,7 +57,17 @@ function auvobankimport_context($db)
 	require_once DOL_DOCUMENT_ROOT.'/fourn/class/fournisseur.facture.class.php';
 	require_once DOL_DOCUMENT_ROOT.'/core/lib/date.lib.php';
 
-	$ctx = array('soc_ibans' => array(), 'rules' => array(), 'customer' => array(), 'supplier' => array(), 'socnames' => array(), 'known' => array());
+	$ctx = array('soc_ibans' => array(), 'rules' => array(), 'customer' => array(), 'supplier' => array(), 'socnames' => array(), 'known' => array(), 'socs_by_name' => array());
+
+	// Customers and suppliers by name (a weak hint: nothing is preselected for it). A name shared by several
+	// partners is no hint at all (-1).
+	$sql = "SELECT rowid, nom FROM ".MAIN_DB_PREFIX."societe WHERE entity IN (".getEntity('societe').") AND status = 1 AND (client IN (1, 3) OR fournisseur = 1)";
+	$resql = $db->query($sql);
+	while ($resql && ($obj = $db->fetch_object($resql))) {
+		$key = auvobankimport_name_key((string) $obj->nom);
+		if ($key === '') continue;
+		$ctx['socs_by_name'][$key] = isset($ctx['socs_by_name'][$key]) && $ctx['socs_by_name'][$key] !== (int) $obj->rowid ? -1 : (int) $obj->rowid;
+	}
 
 	// Third-party bank accounts; the IBAN is stored encrypted.
 	$sql = "SELECT sr.fk_soc, sr.iban_prefix FROM ".MAIN_DB_PREFIX."societe_rib sr";
@@ -160,29 +171,41 @@ function auvobankimport_matching_rule(array $rules, array $entry)
 /**
  * Unreconciled Dolibarr bank lines of the account with this amount, booked within
  * the date tolerance, and not taken by another imported booking.
+ * With $near the lines whose amount differs by up to AUVOBANKIMPORT_AMOUNT_TOLERANCE instead
+ * (same direction, not equal), e.g. a payment entered by hand with 249.99 for a transfer of 250.00.
  *
  * @param DoliDB $db
  * @param int $accountId
  * @param float $amount Signed
  * @param string $date Y-m-d
- * @return array<int,array{id:int,date:string,label:string}>
+ * @param bool $near Lines with a small difference instead of equal ones
+ * @return array<int,array{id:int,date:string,label:string,amount:float,diff:float}>
  */
-function auvobankimport_bank_line_candidates($db, $accountId, $amount, $date)
+function auvobankimport_bank_line_candidates($db, $accountId, $amount, $date, $near = false)
 {
+	$amount = (float) price2num($amount, 'MT');
+	$maxDiff = (float) price2num(getDolGlobalString('AUVOBANKIMPORT_AMOUNT_TOLERANCE', '1'), 'MT');
+	if ($near && $maxDiff <= 0) return array();
 	$tolerance = max(0, getDolGlobalInt('AUVOBANKIMPORT_DATE_TOLERANCE', 3));
 	$ts = dol_stringtotime($date.' 12:00:00');
 	$from = dol_print_date($ts - $tolerance * 86400, '%Y-%m-%d');
 	$to = dol_print_date($ts + $tolerance * 86400, '%Y-%m-%d');
-	$sql = "SELECT b.rowid, b.dateo, b.label FROM ".MAIN_DB_PREFIX."bank b";
+	$sql = "SELECT b.rowid, b.dateo, b.label, b.amount FROM ".MAIN_DB_PREFIX."bank b";
 	$sql .= " WHERE b.fk_account = ".((int) $accountId)." AND b.rappro = 0";
-	$sql .= " AND ROUND(b.amount, 2) = ".((float) price2num($amount, 'MT'));
+	if ($near) {
+		$sql .= " AND ABS(ROUND(b.amount, 2) - ".$amount.") > 0.005 AND ABS(ROUND(b.amount, 2) - ".$amount.") <= ".($maxDiff + 0.005);
+		$sql .= " AND b.amount ".($amount > 0 ? '> 0' : '< 0');
+	} else {
+		$sql .= " AND ROUND(b.amount, 2) = ".$amount;
+	}
 	$sql .= " AND b.dateo BETWEEN '".$db->escape($from)."' AND '".$db->escape($to)."'";
 	$sql .= " AND NOT EXISTS (SELECT 1 FROM ".MAIN_DB_PREFIX."auvobankimport_line l WHERE l.fk_bank = b.rowid)";
 	$sql .= " ORDER BY ABS(DATEDIFF(b.dateo, '".$db->escape($date)."')), b.rowid";
 	$out = array();
 	$resql = $db->query($sql);
 	while ($resql && ($obj = $db->fetch_object($resql))) {
-		$out[] = array('id' => (int) $obj->rowid, 'date' => (string) $obj->dateo, 'label' => (string) $obj->label);
+		$out[] = array('id' => (int) $obj->rowid, 'date' => (string) $obj->dateo, 'label' => (string) $obj->label, 'amount' => (float) $obj->amount,
+			'diff' => auvobankimport_amount_difference($amount, (float) $obj->amount));
 	}
 	return $out;
 }
@@ -191,11 +214,13 @@ function auvobankimport_bank_line_candidates($db, $accountId, $amount, $date)
  * Decide whether a booking is business and what to propose.
  *
  * Business, in this order:
- *  1. a Dolibarr bank line with the same amount and date exists (already recorded),
+ *  1. a Dolibarr bank line with the same amount and date exists (already recorded), or one whose amount
+ *     differs slightly (entered by hand with a small difference),
  *  2. a private rule matches: private (wins over 3 and 4),
  *  3. the remittance names an open invoice of the right direction,
  *  4. the counterparty account belongs to a third party (bank details or IBAN rule),
- *  5. a business rule matches.
+ *  5. a business rule matches,
+ *  6. the counterparty has the name of a customer or supplier (weak hint, nothing preselected).
  * Otherwise the booking is private.
  *
  * @param DoliDB $db
@@ -207,12 +232,18 @@ function auvobankimport_bank_line_candidates($db, $accountId, $amount, $date)
 function auvobankimport_classify($db, $accountId, array $entry, array $ctx)
 {
 	$amount = (float) $entry['amount'];
-	$result = array('business' => false, 'reasons' => array(), 'bank_lines' => array(), 'invoices' => array(), 'known_invoices' => array(), 'fk_soc' => 0, 'rule' => null);
+	$result = array('business' => false, 'reasons' => array(), 'bank_lines' => array(), 'near_bank_lines' => array(), 'invoices' => array(), 'known_invoices' => array(), 'fk_soc' => 0, 'rule' => null);
 
 	$result['bank_lines'] = auvobankimport_bank_line_candidates($db, $accountId, $amount, (string) $entry['booking_date']);
 	if ($result['bank_lines']) {
 		$result['business'] = true;
 		$result['reasons'][] = 'bankline';
+	} else {
+		$result['near_bank_lines'] = auvobankimport_bank_line_candidates($db, $accountId, $amount, (string) $entry['booking_date'], true);
+		if ($result['near_bank_lines']) {
+			$result['business'] = true;
+			$result['reasons'][] = 'bankline_near';
+		}
 	}
 
 	$rule = auvobankimport_matching_rule($ctx['rules'], $entry);
@@ -251,13 +282,24 @@ function auvobankimport_classify($db, $accountId, array $entry, array $ctx)
 	$iban = auvobankimport_normalize_iban((string) $entry['counterparty_iban']);
 	$fkSoc = $ctx['soc_ibans'][$iban] ?? 0;
 	if (!$fkSoc && count($found) === 1) $fkSoc = reset($found)['fk_soc'];
+	// Counterparty named like exactly one customer or supplier: a weak hint (a private transfer can come from the
+	// same person), so its invoices are proposed but not preselected.
+	$byName = false;
+	if (!$fkSoc) {
+		$nameKey = auvobankimport_name_key((string) ($entry['counterparty_name'] ?? ''));
+		if ($nameKey !== '' && ($ctx['socs_by_name'][$nameKey] ?? 0) > 0) {
+			$fkSoc = (int) $ctx['socs_by_name'][$nameKey];
+			$byName = true;
+			$result['reasons'][] = 'name';
+		}
+	}
 	if ($fkSoc > 0) {
 		$result['fk_soc'] = (int) $fkSoc;
 		if (isset($ctx['soc_ibans'][$iban])) $result['reasons'][] = 'iban';
 		// Open invoices of that partner: the one with the exact amount first.
 		foreach ($ctx[$kind] as $invoice) {
 			if ($invoice['fk_soc'] === (int) $fkSoc && !isset($found[$invoice['id']])) {
-				$found[$invoice['id']] = $invoice + array('type' => $kind, 'why' => 'partner');
+				$found[$invoice['id']] = $invoice + array('type' => $kind, 'why' => $byName ? 'name' : 'partner');
 			}
 		}
 	}
@@ -631,9 +673,10 @@ function auvobankimport_pay_invoice($db, $user, $line, $kind, $invoiceId, $close
  * @param string $label
  * @param string $accountancyCode
  * @param array<int,string> $errors
+ * @param ?float $amountOverride Signed amount to book instead of the whole booking
  * @return array{payment:int,bank:int}|null
  */
-function auvobankimport_various_payment($db, $user, $line, $label, $accountancyCode, &$errors)
+function auvobankimport_various_payment($db, $user, $line, $label, $accountancyCode, &$errors, $amountOverride = null)
 {
 	global $langs;
 	require_once DOL_DOCUMENT_ROOT.'/compta/bank/class/paymentvarious.class.php';
@@ -646,7 +689,8 @@ function auvobankimport_various_payment($db, $user, $line, $label, $accountancyC
 		$errors[] = $langs->trans('ErrorFieldRequired', $langs->transnoentities('AccountAccounting'));
 		return null;
 	}
-	$amount = (float) $line->amount;
+	// A different amount (signed) books only part of the booking, e.g. the difference to an existing bank line.
+	$amount = $amountOverride !== null ? (float) $amountOverride : (float) $line->amount;
 	$date = dol_stringtotime($line->booking_date.' 12:00:00');
 	$various = new PaymentVarious($db);
 	$various->datep = $date;

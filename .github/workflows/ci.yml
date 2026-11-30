@@ -30,3 +30,6 @@ jobs:
 
       - name: CAMT reader tests
         run: php tests/camt-tests.php
+
+      - name: Matching helper tests
+        run: php tests/match-tests.php

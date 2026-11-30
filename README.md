@@ -9,9 +9,9 @@ Bankbuchungen ab und legt nach Prüfung die passenden Zahlungen an. Private
 Buchungen werden nicht gespeichert.
 
 - **Nur was Dolibarr kennt, ist geschäftlich:** eine vorhandene Bankbuchung
-  mit gleichem Betrag und Datum, eine offene Rechnung im Verwendungszweck,
-  das Konto eines Geschäftspartners oder eine eigene Regel. Alles andere gilt
-  als privat.
+  mit gleichem (oder fast gleichem) Betrag und Datum, eine offene Rechnung im
+  Verwendungszweck, das Konto oder der Name eines Geschäftspartners oder eine
+  eigene Regel. Alles andere gilt als privat.
 - **Private Buchungen bleiben privat:** Von ihnen wird nur eine Prüfsumme
   gespeichert, damit sie beim nächsten Einlesen nicht wieder auftauchen. Die
   Auszugsdatei selbst wird nicht abgelegt.
@@ -67,6 +67,11 @@ aktivieren.
 3. Unter *Offene Buchungen* je Buchung wählen:
    - **Mit vorhandener Bankbuchung abgleichen:** Die Zahlung steht schon in
      Dolibarr (gleicher Betrag, Datum ± Toleranz, noch nicht abgestimmt).
+     Weicht der Betrag nur wenig ab (Standard bis 1 €, z. B. von Hand mit
+     249,99 € erfasst, überwiesen wurden 250,00 €), wird die Bankbuchung
+     ebenfalls angeboten, aber nicht vorausgewählt; die Abweichung wird als
+     sonstige Zahlung mit Buchhaltungskonto gebucht, damit der Kontostand
+     stimmt.
    - **Rechnung bezahlen:** Eingänge bezahlen Kundenrechnungen, Ausgänge
      Lieferantenrechnungen, mit Datum und Betrag der Buchung. Zahlt die
      Buchung weniger als offen ist (Skonto), kann der Rest ausgebucht werden;
@@ -92,12 +97,21 @@ oder Bezeichnung und Buchhaltungskonto für eine sonstige Zahlung vorgeben.
 Eine private Regel gewinnt gegen Rechnungs- und Kontotreffer, aber nicht
 gegen eine vorhandene Bankbuchung.
 
+Heißt die Gegenseite genau wie ein Kunde oder Lieferant (Reihenfolge,
+Groß-/Kleinschreibung und Satzzeichen egal, z. B. „MUSTERMANN, ERIKA“), gilt die
+Buchung als geschäftlich und dessen offene Rechnungen werden angeboten, aber
+nicht vorausgewählt: Bei einem gemischt genutzten Konto kann dieselbe Person
+auch privat überweisen. Haben mehrere Geschäftspartner denselben Namen, zählt
+der Name nicht.
+
 ### Einstellungen
 
 - **Datumsabweichung** beim Abgleich mit vorhandenen Bankbuchungen
   (Standard 3 Tage)
 - **Als abgestimmt markieren** (Standard an): Bankbuchungen bekommen die
   Auszugsnummer JJJJMM.
+- **Betragsabweichung für ähnliche Bankbuchungen** (Standard 1 €, 0 = aus)
+  und **Buchungskonto für Abweichungen** (Vorbelegung, je Buchung änderbar).
 
 ## Datenschutz
 
@@ -112,11 +126,24 @@ Buchungen auf der Ergebnisseite wird nur im Browser angezeigt; für das
 
 Bei jedem Push prüft die GitHub-CI die PHP-Syntax, ob die deutsche und
 englische Sprachdatei dieselben Schlüssel haben, und führt die Tests des
-CAMT-Lesers aus (`php tests/camt-tests.php`, ohne Dolibarr; die Testdateien
-enthalten nur erfundene Daten). Das Release-ZIP entsteht automatisch, sobald
+CAMT-Lesers und der Abgleich-Hilfen aus (`php tests/camt-tests.php`,
+`php tests/match-tests.php`, ohne Dolibarr; die Testdateien enthalten nur
+erfundene Daten). Das Release-ZIP entsteht automatisch, sobald
 ein Tag `vX.Y.Z` gepusht wird; der Tag muss zur Modulversion passen.
 
 ## Changelog
+
+### 0.2.0 (in Arbeit)
+
+- Neu: Vorhandene Bankbuchungen mit kleiner Betragsabweichung werden zum
+  Abgleich angeboten (nicht vorausgewählt); die Abweichung wird als sonstige
+  Zahlung gebucht. Einstellungen „Betragsabweichung“ und „Buchungskonto für
+  Abweichungen“.
+- Neu: Der Name der Gegenseite gilt als Hinweis auf einen Kunden oder
+  Lieferanten (dessen Rechnungen werden angeboten, nicht vorausgewählt).
+- Geändert: Rechnungen eines Geschäftspartners mit genau passendem Betrag
+  werden nur noch vorausgewählt, wenn der Partner über sein Konto erkannt
+  wurde, nicht über den Namen.
 
 ### 0.1.0 (November 2026)
 

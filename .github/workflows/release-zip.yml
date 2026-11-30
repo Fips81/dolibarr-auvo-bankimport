@@ -26,6 +26,7 @@ jobs:
         run: |
           find . -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
           php tests/camt-tests.php
+          php tests/match-tests.php
 
       - name: Build clean ZIP (root folder auvobankimport/, DoliStore name module_<name>-x.y.z.zip)
         run: |
