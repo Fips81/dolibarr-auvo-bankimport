@@ -27,7 +27,7 @@ class modAuvoBankimport extends DolibarrModules
 		$this->name = preg_replace('/^mod/i', '', get_class($this));
 		$this->description = 'Kontoauszüge (CAMT.052/053) einlesen: geschäftliche Buchungen erkennen, mit Rechnungen abgleichen und als Zahlungen buchen; private Buchungen werden nicht gespeichert';
 		$this->descriptionlong = 'Liest Kontoauszüge im Format CAMT.052 oder CAMT.053. Als geschäftlich gilt eine Buchung, die Dolibarr kennt: eine vorhandene Bankbuchung, eine offene Rechnung im Verwendungszweck, das Konto eines Geschäftspartners oder eine eigene Regel. Daraus werden nach Prüfung Kunden- und Lieferantenzahlungen oder sonstige Zahlungen mit Buchhaltungskonto angelegt. Alle übrigen Buchungen gelten als privat; von ihnen wird nur eine Prüfsumme gespeichert, damit sie beim nächsten Import nicht wieder erscheinen. Gedacht auch für ein gemischt genutztes Konto.';
-		$this->version = '0.1.0';
+		$this->version = '0.2.0';
 		$this->const_name = 'MAIN_MODULE_'.strtoupper($this->name);
 		$this->picto = 'fa-file-import';
 		$this->editor_name = 'auvo-design';

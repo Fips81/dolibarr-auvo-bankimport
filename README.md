@@ -133,7 +133,7 @@ ein Tag `vX.Y.Z` gepusht wird; der Tag muss zur Modulversion passen.
 
 ## Changelog
 
-### 0.2.0 (in Arbeit)
+### 0.2.0 — Erste öffentliche Version (November 2026)
 
 - Neu: Vorhandene Bankbuchungen mit kleiner Betragsabweichung werden zum
   Abgleich angeboten (nicht vorausgewählt); die Abweichung wird als sonstige
