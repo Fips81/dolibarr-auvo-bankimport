@@ -1,6 +1,6 @@
 # AuVo Bankimport
 
-[![Neueste Version](https://img.shields.io/github/v/release/Fips81/dolibarr-auvo-bankimport?label=version&sort=semver)](https://github.com/Fips81/dolibarr-auvo-bankimport/releases/latest)
+[![Neueste Version](https://img.shields.io/github/v/release/auvo-erp/dolibarr-auvo-bankimport?label=version&sort=semver)](https://github.com/auvo-erp/dolibarr-auvo-bankimport/releases/latest)
 
 **Kontoauszüge in Dolibarr einlesen, auch von einem gemischt genutzten Konto.**
 Das Modul liest Kontoauszüge im Format CAMT.052 oder CAMT.053, erkennt die
@@ -23,7 +23,7 @@ Buchungen werden nicht gespeichert.
   sonstigen Zahlung oder „privat“ zuordnen und werden beim nächsten Auszug
   wiedererkannt.
 
-Passt zu [AuVo Rechnungsimport](https://github.com/Fips81/dolibarr-auvo-rechnungsimport)
+Passt zu [AuVo Rechnungsimport](https://github.com/auvo-erp/dolibarr-auvo-rechnungsimport)
 (Eingangsrechnungen erfassen) und einer EÜR nach Zahlungen: Erst wenn die
 Zahlung in Dolibarr steht, zählt sie dort.
 
@@ -40,7 +40,7 @@ Zahlung in Dolibarr steht, zählt sie dort.
 ## Installation
 
 1. `module_auvobankimport-X.Y.Z.zip` aus den
-   [Releases](https://github.com/Fips81/dolibarr-auvo-bankimport/releases)
+   [Releases](https://github.com/auvo-erp/dolibarr-auvo-bankimport/releases)
    herunterladen.
 2. Entpacken und den Ordner `auvobankimport/` nach `htdocs/custom/` kopieren
    (Besitzer: Webserver-Benutzer, z. B. `www-data`). Alternativ in Dolibarr
@@ -159,6 +159,6 @@ GPL v3 oder später, siehe [COPYING](COPYING).
 
 AuVo Bankimport wird von auvo-design gepflegt und steht allen Dolibarr-Nutzern
 frei zur Verfügung. Fehler und Wünsche bitte als
-[GitHub-Issue](https://github.com/Fips81/dolibarr-auvo-bankimport/issues)
+[GitHub-Issue](https://github.com/auvo-erp/dolibarr-auvo-bankimport/issues)
 melden. Sicherheitslücken bitte nicht als Issue, sondern an
 r.vogel@auvo-design.de.
