@@ -27,6 +27,16 @@ Passt zu [AuVo Rechnungsimport](https://github.com/auvo-erp/dolibarr-auvo-rechnu
 (Eingangsrechnungen erfassen) und einer EÜR nach Zahlungen: Erst wenn die
 Zahlung in Dolibarr steht, zählt sie dort.
 
+> [!WARNING]
+> **Beta-Version – keine Gewähr, keine Haftung.**
+> Dieses Modul kann Fehler enthalten. Es wird **ohne jede Gewährleistung für die Korrektheit und
+> Vollständigkeit** der Zuordnungen und Buchungen bereitgestellt. Eine **Haftung für Schäden** aus der Nutzung –
+> insbesondere für falsch angelegte Zahlungen, fehlende Buchungen oder daraus folgende Fehler in Buchhaltung und
+> Steuererklärung – ist **ausgeschlossen, soweit gesetzlich zulässig**; es gelten die Gewährleistungs- und
+> Haftungsausschlüsse der GPL-3.0 (Abschnitte 15 und 16).
+>
+> Angelegte Zahlungen mit dem Kontoauszug abgleichen; die Verantwortung für die Buchhaltung liegt beim Nutzer.
+
 > AuVo Bankimport ist ein unabhängiges Modul für Dolibarr und kein offizielles
 > Produkt der Dolibarr Foundation. Es ersetzt keine Steuerberatung.
 
